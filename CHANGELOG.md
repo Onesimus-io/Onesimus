@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Windows MSI, feature `Ofd`: installing the File Daemon also excludes `ofd.exe` from the Microsoft
+  Defender real-time scan (not deselectable), and uninstalling removes the exclusion. Measured with
+  Defender scanning: 70 KB/s to 3 MB/s for 400 000 files (119 GB). When Defender is the active
+  protection and the exclusion cannot be set, or another antivirus is active, the install continues
+  with a warning in the MSI log and the Application event log (`packaging/windows/ofd-defender.ps1`).
+
 ## [0.3.1] - 2026-11-28
 
 ### Fixed

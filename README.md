@@ -123,6 +123,11 @@ Download the packages from [GitHub Releases](https://github.com/Onesimus-io/Ones
 | `-macos-arm64.dmg` | macOS 12 or later on Apple Silicon; signed and notarised by Apple |
 
 The MSI installs silently with `msiexec /i Onesimus-0.3.1-windows-x86_64.msi /qn`.
+When an MSI carries the File Daemon (feature `Ofd`, not yet in 0.3.1), installing it also excludes
+`ofd.exe` from the Microsoft Defender real-time scan, which otherwise slows backups down many times;
+files ofd restores are scanned when another program opens them. Where the exclusion cannot be set
+(managed by policy, another antivirus), the installer continues and writes a warning to its log and
+to the Windows Application event log.
 `SHA256SUMS` in the release lists the checksum of every file. The Linux and Windows packages are
 not signed. The source archives (Onesimus with its submodules, the Qt sources of the Windows and
 macOS packages, the Debian sources of the libraries in the AppImage) are attached to the same

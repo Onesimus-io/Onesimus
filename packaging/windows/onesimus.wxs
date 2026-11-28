@@ -16,6 +16,8 @@
       DesktopShortcut  optional, on by default
     Oconsole         optional, on by default when present
     Ofd              optional, off by default; Windows service + firewall rules
+                     + a Microsoft Defender real-time exclusion of ofd.exe
+                     (always with the feature; see ofd-defender.ps1)
   A feature whose binary was not in the input is built with Level 0: it is
   neither shown nor installed, and naming it in ADDLOCAL has no effect.
   odir and osd are not offered: they do not build for Windows yet.
@@ -23,7 +25,8 @@
 <?include config.wxi ?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
-     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
   <Package Name="$(var.ProductName)"
            Manufacturer="$(var.Manufacturer)"
@@ -102,10 +105,31 @@
     <!-- Level 2: off in a default install (INSTALLLEVEL 1), selectable in the
          dialog and with ADDLOCAL=Ofd. -->
     <Feature Id="Ofd" Title="ofd (File Daemon service)"
-             Description="The Onesimus File Daemon as the Windows service '$(var.OfdServiceName)', with firewall rules for TCP $(var.OfdBnetPort) and $(var.OfdGrpcPort)."
+             Description="The Onesimus File Daemon as the Windows service '$(var.OfdServiceName)', with firewall rules for TCP $(var.OfdBnetPort) and $(var.OfdGrpcPort). ofd.exe is excluded from the Microsoft Defender real-time scan, which otherwise slows backups down many times; files ofd restores are scanned when another program opens them."
              Level="2" AllowAdvertise="no">
       <ComponentGroupRef Id="OfdComponents" />
     </Feature>
+
+    <!-- Defender real-time exclusion of ofd.exe, part of the feature Ofd
+         and not deselectable (maintainer's decision, 2026-11-28: backups
+         through ofd ran at 70 KB/s to 3 MB/s with the real-time scan).
+         Deferred, as SYSTEM, without a window (WixQuietExec, output in
+         the MSI log). Return="ignore": a failure never stops the install;
+         ofd-defender.ps1 writes a warning to the MSI log and the event log. -->
+    <SetProperty Id="OfdDefenderAdd" Sequence="execute" Before="OfdDefenderAdd"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[BinDir]ofd-defender.ps1&quot; -Action Add -Path &quot;[BinDir]ofd.exe&quot;" />
+    <CustomAction Id="OfdDefenderAdd" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="OfdDefenderRemove" Sequence="execute" Before="OfdDefenderRemove"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[BinDir]ofd-defender.ps1&quot; -Action Remove -Path &quot;[BinDir]ofd.exe&quot;" />
+    <CustomAction Id="OfdDefenderRemove" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <!-- Feature Ofd is being installed locally (also on a repair). -->
+      <Custom Action="OfdDefenderAdd" After="InstallFiles" Condition="&amp;Ofd = 3" />
+      <!-- Feature Ofd is being removed: before the script is deleted. -->
+      <Custom Action="OfdDefenderRemove" Before="RemoveFiles" Condition="(&amp;Ofd = 2) AND (!Ofd = 3)" />
+    </InstallExecuteSequence>
 <?else?>
     <Feature Id="Ofd" Title="ofd (File Daemon service)" Level="0" AllowAdvertise="no" />
 <?endif?>
@@ -182,6 +206,11 @@
         <fw:FirewallException Id="OfdFirewallGrpc"
                               Name="$(var.OfdDisplayName) (gRPC, TCP $(var.OfdGrpcPort))"
                               Port="$(var.OfdGrpcPort)" Protocol="tcp" Scope="any" Profile="all" />
+      </Component>
+
+      <!-- Sets and removes the Defender exclusion (custom actions above). -->
+      <Component Id="OfdDefenderScriptComponent" Directory="BinDir">
+        <File Id="OfdDefenderPs1" Source="$(var.RepoDir)\packaging\windows\ofd-defender.ps1" KeyPath="yes" />
       </Component>
 
       <!-- Configuration and log directories: SYSTEM and Administrators only,

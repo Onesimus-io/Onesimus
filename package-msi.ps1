@@ -23,7 +23,7 @@
 
     Prerequisites (the release workflow installs them the same way):
       dotnet tool install --global wix --version 6.0.2
-      wix extension add -g WixToolset.UI.wixext/6.0.2 WixToolset.Firewall.wixext/6.0.2
+      wix extension add -g WixToolset.UI.wixext/6.0.2 WixToolset.Firewall.wixext/6.0.2 WixToolset.Util.wixext/6.0.2
 
 .EXAMPLE
     .\package-msi.ps1
@@ -42,7 +42,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $WixVersion = '6.0.2'
-$Extensions = @("WixToolset.UI.wixext/$WixVersion", "WixToolset.Firewall.wixext/$WixVersion")
+$Extensions = @("WixToolset.UI.wixext/$WixVersion", "WixToolset.Firewall.wixext/$WixVersion",
+                "WixToolset.Util.wixext/$WixVersion")
 
 $RepoDir = $PSScriptRoot
 function Write-Info($msg) { Write-Host "[msi] $msg" -ForegroundColor Cyan }
