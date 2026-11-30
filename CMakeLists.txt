@@ -453,6 +453,23 @@ message(STATUS "✓ Found Qt6 ${Qt6_VERSION}")
 # gRPC transport (Onesimus Director) - optional, BNET works without it
 option(ENABLE_GRPC "Build gRPC transport for the Onesimus Director (needs QtGrpc/QtProtobuf)" ON)
 if(ENABLE_GRPC)
+    # Qt 6.10 finds ProtobufWellKnownTypes only when the schemas
+    # google/protobuf/*.proto are in the find paths; without them the whole
+    # component set fails and gRPC is switched off. The protoc release zip
+    # (Windows) has them in include\ next to bin\protoc.exe: point
+    # Protobuf_ROOT there unless it is already set.
+    if(WIN32 AND NOT DEFINED Protobuf_ROOT AND NOT DEFINED ENV{Protobuf_ROOT}
+       AND NOT DEFINED protobuf_ROOT AND NOT DEFINED ENV{protobuf_ROOT})
+        find_program(ONESIMUS_PROTOC_EXECUTABLE protoc)
+        if(ONESIMUS_PROTOC_EXECUTABLE)
+            get_filename_component(_onesimus_protoc_root "${ONESIMUS_PROTOC_EXECUTABLE}" DIRECTORY)
+            get_filename_component(_onesimus_protoc_root "${_onesimus_protoc_root}" DIRECTORY)
+            if(EXISTS "${_onesimus_protoc_root}/include/google/protobuf/any.proto")
+                set(Protobuf_ROOT "${_onesimus_protoc_root}")
+                message(STATUS "protobuf schemas: ${Protobuf_ROOT}/include (from ${ONESIMUS_PROTOC_EXECUTABLE})")
+            endif()
+        endif()
+    endif()
     find_package(Qt6 COMPONENTS Protobuf ProtobufWellKnownTypes Grpc QUIET)
     if(Qt6Protobuf_FOUND AND Qt6ProtobufWellKnownTypes_FOUND AND Qt6Grpc_FOUND
        AND EXISTS ${CMAKE_SOURCE_DIR}/proto/director_service.proto
@@ -461,7 +478,9 @@ if(ENABLE_GRPC)
         message(STATUS "✓ gRPC transport enabled (QtGrpc ${Qt6Grpc_VERSION})")
     else()
         set(HAVE_GRPC OFF)
-        message(WARNING "gRPC transport disabled: QtGrpc/QtProtobuf(WellKnownTypes) or proto/ submodule missing")
+        message(WARNING "gRPC transport disabled: QtGrpc/QtProtobuf(WellKnownTypes) or proto/ submodule missing. "
+                        "Qt 6.10 also needs protoc on PATH and the protobuf schemas (google/protobuf/*.proto) "
+                        "in the find paths (Protobuf_ROOT); configure with --debug-find-pkg=Qt6ProtobufWellKnownTypes for details.")
     endif()
 endif()
 
