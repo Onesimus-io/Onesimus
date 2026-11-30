@@ -298,11 +298,11 @@ void BConfigParserTest::includeFollowedByParseFile()
     const QString d = dir.path();
     writeFile(d + "/bareos-dir.d/console/a.conf", "Console { Name = a; Password = x }\n");
     writeFile(d + "/bareos-dir.d/director/d.conf",
-              QStringLiteral("Director {\n  Name = d\n  @%1/inc/pw.inc\n}\n").arg(d).toUtf8());
+              QStringLiteral("Director {\n  Name = d\n  @\"%1/inc/pw.inc\"\n}\n").arg(d).toUtf8());
     writeFile(d + "/inc/pw.inc", "Password = \"from include\"\n");
     writeFile(d + "/a b/c.conf", "Console { Name = c; Password = y }\n");
     writeFile(d + "/bareos-dir.conf",
-              QStringLiteral("@%1/bareos-dir.d/*/*.conf\n@\"%1/a b/c.conf\"\n@%1/none/*.conf\n"
+              QStringLiteral("@\"%1/bareos-dir.d/*/*.conf\"\n@\"%1/a b/c.conf\"\n@\"%1/none/*.conf\"\n"
                              "@relative.conf\n").arg(d).toUtf8());
 
     BConfigParser parser;
@@ -344,7 +344,7 @@ void BConfigParserTest::missingIncludeIsAnError()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     writeFile(dir.filePath("main.conf"),
-              QStringLiteral("@%1\nConsole { Name = c }\n").arg(dir.filePath("missing.conf")).toUtf8());
+              QStringLiteral("@\"%1\"\nConsole { Name = c }\n").arg(dir.filePath("missing.conf")).toUtf8());
     BConfigParser parser;
     QVERIFY(!parser.parseFile(dir.filePath("main.conf")));
     QVERIFY(parser.lastError().contains(QStringLiteral("missing.conf")));
@@ -355,9 +355,9 @@ void BConfigParserTest::includeLoopIsAnError()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString a = dir.filePath("a.conf"), b = dir.filePath("b.conf"), self = dir.filePath("self.conf");
-    writeFile(a, QStringLiteral("Console { Name = a }\n@%1\n").arg(b).toUtf8());
-    writeFile(b, QStringLiteral("Console { Name = b }\n@%1\n").arg(a).toUtf8());
-    writeFile(self, QStringLiteral("@%1\n").arg(self).toUtf8());
+    writeFile(a, QStringLiteral("Console { Name = a }\n@\"%1\"\n").arg(b).toUtf8());
+    writeFile(b, QStringLiteral("Console { Name = b }\n@\"%1\"\n").arg(a).toUtf8());
+    writeFile(self, QStringLiteral("@\"%1\"\n").arg(self).toUtf8());
 
     QElapsedTimer timer;
     timer.start();
@@ -370,7 +370,7 @@ void BConfigParserTest::includeLoopIsAnError()
     // The same file twice in a row is no loop
     const QString twice = dir.filePath("twice.conf"), part = dir.filePath("part.inc");
     writeFile(part, "Password = p\n");
-    writeFile(twice, QStringLiteral("Console {\n Name = t\n @%1\n @%1\n}\n").arg(part).toUtf8());
+    writeFile(twice, QStringLiteral("Console {\n Name = t\n @\"%1\"\n @\"%1\"\n}\n").arg(part).toUtf8());
     BConfigParser twiceParser;
     QVERIFY2(twiceParser.parseFile(twice), qPrintable(twiceParser.lastError()));
     QCOMPARE(twiceParser.resource("Console", "t").listValue("password"), QStringList({"p", "p"}));
@@ -383,7 +383,7 @@ void BConfigParserTest::includeDepthLimit()
     QVERIFY(dir.isValid());
     const int files = BConfigParser::MaxIncludeDepth + 5;
     for (int i = 0; i < files; ++i) {
-        const QByteArray next = i + 1 < files ? QStringLiteral("@%1\n").arg(dir.filePath(QString("f%1.conf").arg(i + 1))).toUtf8()
+        const QByteArray next = i + 1 < files ? QStringLiteral("@\"%1\"\n").arg(dir.filePath(QString("f%1.conf").arg(i + 1))).toUtf8()
                                               : QByteArray("Console { Name = last }\n");
         writeFile(dir.filePath(QString("f%1.conf").arg(i)), next);
     }
@@ -430,7 +430,7 @@ void BConfigParserTest::tooMuchText()
     writeFile(dir.filePath("h1.inc"), half);
     writeFile(dir.filePath("h2.inc"), half);
     writeFile(dir.filePath("main.conf"),
-              QStringLiteral("@%1\n@%2\n").arg(dir.filePath("h1.inc"), dir.filePath("h2.inc")).toUtf8());
+              QStringLiteral("@\"%1\"\n@\"%2\"\n").arg(dir.filePath("h1.inc"), dir.filePath("h2.inc")).toUtf8());
     BConfigParser includes;
     QVERIFY(!includes.parseFile(dir.filePath("main.conf")));
     QVERIFY2(includes.lastError().contains(QStringLiteral("MiB")), qPrintable(includes.lastError()));
