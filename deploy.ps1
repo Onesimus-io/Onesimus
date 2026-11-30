@@ -185,7 +185,18 @@ function Initialize-VsEnvironment {
         } else {
             $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
             if (-not (Test-Path $vswhere)) { throw "vswhere.exe not found ($vswhere)" }
-            $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            # The newest install whose default toolset really has cl.exe: an
+            # install can register the C++ component while its default
+            # toolset lacks the compiler (seen with VS 18 next to VS 2022).
+            $vs = $null
+            $all = & $vswhere -all -sort -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            foreach ($candidate in @($all)) {
+                $defaultTxt = Join-Path $candidate 'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt'
+                if (-not (Test-Path $defaultTxt)) { continue }
+                $toolset = (Get-Content $defaultTxt -TotalCount 1).Trim()
+                if (Test-Path (Join-Path $candidate "VC\Tools\MSVC\$toolset\bin\Hostx64\x64\cl.exe")) { $vs = $candidate; break }
+                Write-Warn "Skipping $candidate (default toolset $toolset has no cl.exe)"
+            }
             if (-not $vs) { throw "no Visual Studio with C++ tools found" }
             $dll = Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll'
             Write-Info "Loading Visual Studio environment from $vs ..."
