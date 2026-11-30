@@ -2454,23 +2454,26 @@ if(BUILD_TESTING)
 
     # bgrpcconnect_test - reaching the gRPC port: order of the resolved
     # addresses, the TLS probe per address against sockets on the loopback
-    # interface, the texts of failed calls (no Director)
-    add_executable(bgrpcconnect_test
-        test/bgrpcconnect_test.cpp
-    )
+    # interface, the texts of failed calls (no Director). bgrpcconnect.cpp is
+    # part of onesimus_core only with HAVE_GRPC.
+    if(HAVE_GRPC)
+        add_executable(bgrpcconnect_test
+            test/bgrpcconnect_test.cpp
+        )
 
-    target_include_directories(bgrpcconnect_test PRIVATE
-        ${CMAKE_SOURCE_DIR}/include
-    )
+        target_include_directories(bgrpcconnect_test PRIVATE
+            ${CMAKE_SOURCE_DIR}/include
+        )
 
-    target_link_libraries(bgrpcconnect_test PRIVATE
-        onesimus_core
-        Qt6::Core
-        Qt6::Network
-        Qt6::Test
-    )
+        target_link_libraries(bgrpcconnect_test PRIVATE
+            onesimus_core
+            Qt6::Core
+            Qt6::Network
+            Qt6::Test
+        )
 
-    add_test(NAME bgrpcconnect_test COMMAND bgrpcconnect_test)
+        add_test(NAME bgrpcconnect_test COMMAND bgrpcconnect_test)
+    endif()
 
     # bgrpcpin_test - the certificate pin checked on the connection the gRPC
     # channel really uses (BGrpcPinnedRelay, BGrpcTransport end to end against
@@ -3043,8 +3046,10 @@ if(BUILD_TESTING)
     message(STATUS "  bscheduleoccurrences_test - schedule run dates and overlap test (registered with CTest)")
     message(STATUS "  bmessagesmodel_test - Director messages model test (registered with CTest)")
     message(STATUS "  bschedulepersistence_test - schedule resource text, save flow and request bytes test (registered with CTest)")
-    message(STATUS "  bgrpcconnect_test - gRPC address order, TLS probe and failure text test (registered with CTest)")
-    message(STATUS "  bgrpcpin_test - gRPC certificate pin on the channel connection test (registered with CTest)")
+    if(HAVE_GRPC)
+        message(STATUS "  bgrpcconnect_test - gRPC address order, TLS probe and failure text test (registered with CTest)")
+        message(STATUS "  bgrpcpin_test - gRPC certificate pin on the channel connection test (registered with CTest)")
+    endif()
     message(STATUS "  bareosauth_security_test - BNET handshake against fake Directors test (registered with CTest)")
     message(STATUS "  bcapabilities_test - Director capability table and notice test (registered with CTest)")
     message(STATUS "  bjobhistorystats_test - job history reply and statistics test (registered with CTest)")
