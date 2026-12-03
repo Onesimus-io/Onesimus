@@ -7,12 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-03
+
 ### Added
+- Windows MSI: carries `oconsole.exe` (feature `Oconsole`, on by default) and the File Daemon
+  `ofd.exe` (feature `Ofd`, off by default; Windows service `ofd`) from onesimus-dird. Their licence
+  and third-party notices are installed to `LICENSES\onesimus-dird\`; `package-msi.ps1` stops when
+  the onesimus-dird input lacks them.
 - Windows MSI, feature `Ofd`: installing the File Daemon also excludes `ofd.exe` from the Microsoft
   Defender real-time scan (not deselectable), and uninstalling removes the exclusion. Measured with
   Defender scanning: 70 KB/s to 3 MB/s for 400 000 files (119 GB). When Defender is the active
   protection and the exclusion cannot be set, or another antivirus is active, the install continues
   with a warning in the MSI log and the Application event log (`packaging/windows/ofd-defender.ps1`).
+
+### Fixed
+- Building on Windows with Qt 6.10: the gRPC transport was switched off without a visible reason,
+  because Qt 6.10 finds `ProtobufWellKnownTypes` only when the protobuf schemas
+  (`google/protobuf/*.proto`) are in the find paths. CMake now looks for them next to `protoc.exe`,
+  and the warning names them.
+- Building on Windows: `deploy.ps1` takes the newest Visual Studio whose default toolset really has
+  `cl.exe`; before, an install without it (seen with VS 18 next to VS 2022) broke the OpenSSL build.
+- Building without gRPC: `bgrpcconnect_test` is only built with gRPC; before, it failed to link.
+- Tests: the include tests of the configuration parser quote their paths and pass in a temporary
+  directory whose path contains a blank (a Windows profile "First Last").
 
 ## [0.3.1] - 2026-11-28
 

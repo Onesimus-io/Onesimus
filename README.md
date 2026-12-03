@@ -12,7 +12,7 @@ configuration.
 [![CI](https://github.com/Onesimus-io/Onesimus/actions/workflows/ci.yml/badge.svg)](https://github.com/Onesimus-io/Onesimus/actions/workflows/ci.yml)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSING.md)
 
-> **Pre-release.** Version 0.3.1 is an early-access release. Test it against a Director you can
+> **Pre-release.** Version 0.3.2 is an early-access release. Test it against a Director you can
 > afford to lose before you rely on it, and expect changes. Known bugs and open work are listed in
 > [TODO.md](TODO.md).
 
@@ -32,7 +32,7 @@ configuration.
 Onesimus is meant to answer the questions every backup administrator asks. Today it answers one
 of them in part:
 
-| # | Question | Status in 0.3.1 |
+| # | Question | Status in 0.3.2 |
 |---|----------|-----------------|
 | 1 | Where does my storage go? | planned |
 | 2 | When will the pool be full? | planned |
@@ -40,7 +40,7 @@ of them in part:
 | 4 | What happens if I change retention? | planned |
 | 5 | Which volumes can I recycle? | partly: the volume table shows from when each volume is reusable, and why |
 
-## Features in 0.3.1
+## Features in 0.3.2
 
 **Jobs and logs**
 - Jobs table with filters (name, client, status, level, date range), statistics, pagination and
@@ -118,12 +118,16 @@ Download the packages from [GitHub Releases](https://github.com/Onesimus-io/Ones
 |---------|-----|
 | `.deb` | Debian 13 (trixie), x86_64 |
 | `.AppImage` | Linux x86_64 (built on Debian 13) |
-| `.msi` | Windows 64-bit; the 0.3.1 MSI contains the GUI only |
+| `.msi` | Windows 64-bit; the GUI, plus `oconsole` and the File Daemon `ofd` from onesimus-dird (see below) |
 | `-Windows.zip` | Windows 64-bit, portable (unpack and run `onesimus.exe`) |
 | `-macos-arm64.dmg` | macOS 12 or later on Apple Silicon; signed and notarised by Apple |
 
-The MSI installs silently with `msiexec /i Onesimus-0.3.1-windows-x86_64.msi /qn`.
-When an MSI carries the File Daemon (feature `Ofd`, not yet in 0.3.1), installing it also excludes
+The MSI installs silently with `msiexec /i Onesimus-0.3.2-windows-x86_64.msi /qn`: the GUI and
+`oconsole` (feature `Oconsole`, added to the system `PATH`). The File Daemon is off by default; add it
+with `ADDLOCAL=Gui,Oconsole,Ofd`. It is installed as the Windows service `ofd` (manual start, firewall
+rules for TCP 9102 and 10102) and creates its configuration under `C:\ProgramData\Onesimus` on the
+first start. The licence and third-party notices of `oconsole` and `ofd` are installed to
+`LICENSES\onesimus-dird\`. Installing `Ofd` also excludes
 `ofd.exe` from the Microsoft Defender real-time scan, which otherwise slows backups down many times;
 files ofd restores are scanned when another program opens them. Where the exclusion cannot be set
 (managed by policy, another antivirus), the installer continues and writes a warning to its log and
