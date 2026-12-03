@@ -31,6 +31,8 @@ packages is attached to the same GitHub release as the binaries
 
 The `.deb` links the Qt of Debian 13 from the system; its source is in Debian (`apt-get source
 qt6-base qt6-grpc`) and, for the version of the release build, in the Debian sources archive above.
+The source of `oconsole.exe` and `ofd.exe` in the Windows MSI is attached to the onesimus-director
+release of their version (see [onesimus-dird](#onesimus-dird-oconsole-ofd-in-the-windows-msi)).
 An archive larger than 2 GiB is attached in parts `<archive>.part00`, `<archive>.part01`, ... with
 `<archive>.sha256`; reassemble it with `cat <archive>.part* > <archive> && sha256sum -c
 <archive>.sha256`. The upstream links below are additional pointers only.
@@ -47,6 +49,7 @@ An archive larger than 2 GiB is attached in parts `<archive>.part00`, `<archive>
 | Third-party code inside the Qt libraries | see below | various | – | via Debian's Qt | included | included |
 | Microsoft Visual C++ runtime | MSVC 2022 | Microsoft licence terms | – | – | see below | – |
 | onesimus-proto (`proto/` submodule) | submodule commit | AGPL-3.0-only, partly AGPL-3.0-or-later | built in | built in | built in | built in |
+| onesimus-dird: `oconsole.exe`, `ofd.exe` (with their Rust crates and OpenSSL built in) | see registry value `DirdVersion` | AGPL-3.0-or-later AND AGPL-3.0-only; crates and OpenSSL: see their notices | – | – | MSI only | – |
 
 ## Qt
 
@@ -159,6 +162,17 @@ other service definitions) also name the Bareos copyright holders (Free Software
 e.V., Planets Communications B.V., Bareos GmbH & Co. KG) and are AGPL-3.0-only; the own definitions
 (`usage`, `onesimus_options` and the broker interfaces) are AGPL-3.0-or-later. They are part of Onesimus, not third-party code, and are listed here because they
 live in a repository of their own.
+
+## onesimus-dird (oconsole, ofd) in the Windows MSI
+
+The MSI contains `oconsole.exe` (feature `Oconsole`) and `ofd.exe` (feature `Ofd`) from onesimus-dird
+(<https://github.com/Onesimus-io/onesimus-director>), licensed AGPL-3.0-or-later AND AGPL-3.0-only
+(the copyright holders are named in their notices). Like onesimus-proto they are part of Onesimus, not third-party
+code. They have the Rust crates they use and OpenSSL built in; the licence and the third-party
+notices of onesimus-dird for exactly these binaries are installed with them in
+`LICENSES\onesimus-dird\`. The version is recorded in the registry value
+`HKLM\Software\Bernau Family\Onesimus\DirdVersion`; the source of that version is attached to its
+onesimus-director release. The portable ZIP, the Linux packages and the dmg do not contain them.
 
 ## Licence texts
 

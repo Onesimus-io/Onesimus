@@ -8,6 +8,8 @@
     -d HaveOfd=0|1                   ofd.exe found in the dird input
     -d DirdBinDir=<dir>              bin\ of onesimus-dird-<ver>-windows-x86_64.zip
     -d DirdVersion=<ver>|none        version of that zip (recorded, not the MSI version)
+    -d DirdDocDir=<dir>              LICENSE and THIRD-PARTY-NOTICES* of that zip
+                                     (installed to LICENSES\onesimus-dird\)
     -d LicenseRtf=<file>             LICENSE as RTF
     -d RepoDir=<repository root>     for the icon and the branding bitmaps
 
@@ -64,6 +66,9 @@
         <!-- Command line tools and daemons in their own folder, so that PATH
              does not lead other programs to the Qt DLLs of the GUI. -->
         <Directory Id="BinDir" Name="bin" />
+        <Directory Id="LicensesDir" Name="LICENSES">
+          <Directory Id="DirdLicensesDir" Name="onesimus-dird" />
+        </Directory>
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="CommonAppDataFolder">
@@ -96,6 +101,7 @@
              Description="Command line console for the Director, added to the system PATH."
              Level="1" AllowAdvertise="no">
       <ComponentRef Id="OconsoleComponent" />
+      <ComponentGroupRef Id="DirdNotices" />
     </Feature>
 <?else?>
     <Feature Id="Oconsole" Title="oconsole" Level="0" AllowAdvertise="no" />
@@ -108,6 +114,7 @@
              Description="The Onesimus File Daemon as the Windows service '$(var.OfdServiceName)', with firewall rules for TCP $(var.OfdBnetPort) and $(var.OfdGrpcPort). ofd.exe is excluded from the Microsoft Defender real-time scan, which otherwise slows backups down many times; files ofd restores are scanned when another program opens them."
              Level="2" AllowAdvertise="no">
       <ComponentGroupRef Id="OfdComponents" />
+      <ComponentGroupRef Id="DirdNotices" />
     </Feature>
 
     <!-- Defender real-time exclusion of ofd.exe, part of the feature Ofd
@@ -169,6 +176,15 @@
       <RegistryValue Root="HKLM" Key="Software\$(var.Manufacturer)\$(var.ProductName)"
                      Name="Version" Type="string" Value="$(var.ProductVersion)" />
     </Component>
+  </Fragment>
+
+  <!-- Licence and third-party notices of the dird binaries, installed with
+       oconsole or ofd (a component shared by both features). Only linked
+       when one of them references it. -->
+  <Fragment>
+    <ComponentGroup Id="DirdNotices" Directory="DirdLicensesDir">
+      <Files Include="$(var.DirdDocDir)\**" />
+    </ComponentGroup>
   </Fragment>
 
 <?if $(var.HaveOconsole) = 1 ?>

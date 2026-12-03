@@ -123,6 +123,23 @@ $HaveOfd      = [int](Test-Path (Join-Path $DirdBin 'ofd.exe'))
 if ($HaveOconsole) { Write-Ok "oconsole: $DirdBin\oconsole.exe (dird $DirdVersion)" } else { Write-Warn 'oconsole.exe not provided - feature Oconsole skipped' }
 if ($HaveOfd)      { Write-Ok "ofd:      $DirdBin\ofd.exe (dird $DirdVersion)" }      else { Write-Warn 'ofd.exe not provided - feature Ofd skipped' }
 
+# The licence and third-party notices of the dird binaries (the files next
+# to bin\ in the zip) go to LICENSES\onesimus-dird\. Without the notices the
+# binaries may not be passed on, so a zip without them stops the build.
+$DirdDocDir = Join-Path $BuildDir 'dird-docs'
+if (Test-Path $DirdDocDir) { Remove-Item -Recurse -Force $DirdDocDir }
+New-Item -ItemType Directory -Force -Path $DirdDocDir | Out-Null
+if ($HaveOconsole -or $HaveOfd) {
+    Get-ChildItem -Path $DirdDir -File | Where-Object { $_.Name -ne 'VERSION' } |
+        Copy-Item -Destination $DirdDocDir
+    foreach ($required in @('LICENSE', 'THIRD-PARTY-NOTICES*')) {
+        if (-not (Get-ChildItem -Path $DirdDocDir -Filter $required)) {
+            throw "the onesimus-dird input has no $required next to bin\ - its binaries cannot be shipped without it"
+        }
+    }
+    Write-Ok "dird notices: $((Get-ChildItem $DirdDocDir).Name -join ', ')"
+}
+
 # --- Licence as RTF --------------------------------------------------------
 $licenseText = Get-Content (Join-Path $RepoDir 'LICENSE') -Raw
 $escaped = $licenseText -replace '\\', '\\' -replace '\{', '\{' -replace '\}', '\}' -replace "`r?`n", "\par`r`n"
@@ -140,6 +157,7 @@ $wixArgs = @('build', (Join-Path $RepoDir 'packaging\windows\onesimus.wxs'),
     '-d', "HaveOfd=$HaveOfd",
     '-d', "DirdBinDir=$DirdBin",
     '-d', "DirdVersion=$DirdVersion",
+    '-d', "DirdDocDir=$DirdDocDir",
     '-d', "LicenseRtf=$LicenseRtf",
     '-d', "RepoDir=$RepoDir",
     '-o', $msi)
